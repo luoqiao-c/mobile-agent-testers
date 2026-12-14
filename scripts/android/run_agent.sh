@@ -61,6 +61,9 @@ if [ -n "${NETWORK:-}" ]; then
   fi
 fi
 adb emu geo fix "${GEO#*,}" "${GEO%,*}" >/dev/null 2>&1   # longitude first
+# Gboard pinyin rewrites ASCII (emails, passwords) from `adb input text`. Prefer Latin IME.
+adb shell ime enable com.google.android.inputmethod.latin/.LatinIME >/dev/null 2>&1 || true
+adb shell ime set com.google.android.inputmethod.latin/.LatinIME >/dev/null 2>&1 || true
 adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 adb logcat -c; sleep 5
 # map=changes: what changed since the kept map of this app, with no model. The robot maps the app
@@ -166,7 +169,11 @@ case "${MAP:-none}" in
     ECR_ACTION_LOG="$PWD/results/$PERSONA/actions.tsv"
     export ECR_ACTION_LOG
     : > "$ECR_ACTION_LOG"
-    PATH="$PWD/scripts/android/shim:$PATH" claude -p "Read $BRIEF and personas.json, then do the mission until the final report. PERSONA=$PERSONA PLATFORM=android APP_ID=$APP_ID. $SETTINGS Report anything that does not fit this screen (cut text, off-screen buttons, broken layout)." \
+    LOGIN_HINT=""
+    if [ -n "${TEST_ACCOUNT:-}" ]; then
+      LOGIN_HINT=" Login: tap the account field then python3 scripts/android/type.py --env TEST_ACCOUNT; tap the password field then python3 scripts/android/type.py --env TEST_PASSWORD. Never printenv, never echo credentials, never write them into the report. If a field stays empty after type.py, record a blocker and stop."
+    fi
+    PATH="$PWD/scripts/android/shim:$PATH" claude -p "Read $BRIEF and personas.json, then do the mission until the final report. PERSONA=$PERSONA PLATFORM=android APP_ID=$APP_ID. $SETTINGS$LOGIN_HINT Report anything that does not fit this screen (cut text, off-screen buttons, broken layout)." \
       --model "${MODEL:-sonnet}" --max-turns 400 --output-format json --tools "$AGENT_TOOLS" --allowedTools "$ALLOWED" \
       > results/agent-output.json 2> results/agent-errors.txt
     CODE=$?

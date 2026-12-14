@@ -105,6 +105,53 @@ class AndroidType(unittest.TestCase):
         self.assertEqual(proc2.returncode, 0, proc2.stderr)
         self.assertEqual([c for c in calls2 if c[:1] == ["text"]], [])
 
+    def test_env_types_secret_and_redacts_action_log(self):
+        action_log = Path(tempfile.mkdtemp()) / "actions.tsv"
+        work = Path(tempfile.mkdtemp())
+        host_bin = work / "host_bin"
+        device_bin = work / "device_bin"
+        host_bin.mkdir()
+        device_bin.mkdir()
+        _write_lf(host_bin / "adb", FAKE_ADB)
+        (host_bin / "adb").chmod(0o755)
+        fake_input = (
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "with open(os.environ['FAKE_INPUT_LOG'], 'a', encoding='utf-8') as f:\n"
+            "    f.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        )
+        _write_lf(device_bin / "input", fake_input)
+        (device_bin / "input").chmod(0o755)
+        input_log = work / "input.log"
+        input_log.write_text("", encoding="utf-8")
+        env = {
+            "PATH": f"{host_bin}:{os.environ.get('PATH', '')}",
+            "FAKE_DEVICE_BIN": str(device_bin),
+            "FAKE_INPUT_LOG": str(input_log),
+            "HOME": str(work),
+            "ECR_ACTION_LOG": str(action_log),
+            "TEST_PASSWORD": "Abc123",
+        }
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--env", "TEST_PASSWORD"],
+            cwd=work,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        calls = [json.loads(line) for line in input_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertIn(["text", "Abc123"], calls)
+        self.assertEqual(action_log.read_text(encoding="utf-8"), "0\ttype\t[TEST_PASSWORD]\n")
+        denied = subprocess.run(
+            [sys.executable, str(SCRIPT), "--env", "LLM_API_KEY"],
+            cwd=work,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertNotEqual(denied.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

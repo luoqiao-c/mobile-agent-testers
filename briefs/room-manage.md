@@ -2,7 +2,7 @@
 
 先读 AGENT_BRIEF.md 的工具、规则和报告格式。本简报只改目标和步骤。报告用简体中文。不要把密码写进 report.md、findings.json、截图文件名。
 
-账号：环境变量 `TEST_ACCOUNT`。密码：环境变量 `TEST_PASSWORD`。用 `printenv TEST_ACCOUNT` 确认账号存在。输入密码时用 type.py，不要 echo 密码。
+账号：点账号框后执行 `python3 scripts/android/type.py --env TEST_ACCOUNT`。密码：点密码框后执行 `python3 scripts/android/type.py --env TEST_PASSWORD`。不要 printenv、不要 echo 密码、不要把账号或密码写进报告。type.py 后字段仍为空则记缺陷并停止，不要用 test/123456 这类占位账号。
 
 预算约 50 步。App 是中文 IoT。包名 com.adentech.iotapp。
 
