@@ -53,11 +53,14 @@ Web (the site in the phone's browser)
 
 ## Final report
 Write both files with the Write tool (writing through the shell is blocked).
+Write `report.md` in Simplified Chinese (简体中文). Keep screenshot numbers, button
+labels and on-screen text as they appear. In `findings.json`, keep severity in
+English (`blocker` / `major` / `minor` / `cosmetic`) and write `title` and `screen` in Simplified Chinese.
 1. `results/<persona>/report.md`
    - 5-line summary with the device.
    - Issues, most severe first. For each: screenshot number(s), steps to reproduce,
-     actual result, expected result, severity (blocker / major / minor / cosmetic).
+     actual result, expected result, severity (阻断 / 严重 / 轻微 / 外观).
    - Device-specific layout problems (same format, shorter).
-   - The persona's opinion in their own words: would they keep the app? score /10.
+   - The persona's opinion in their own words, then a Chinese translation: would they keep the app? score /10.
 2. `results/<persona>/findings.json`:
-   `{"score": 7, "issues": [{"title": "...", "severity": "major", "screen": "Sign-up", "screens": ["05", "06"]}]}`
+   `{"score": 7, "issues": [{"title": "...", "severity": "major", "screen": "注册页", "screens": ["05", "06"]}]}`
